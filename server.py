@@ -406,13 +406,61 @@ def pihole_set(minutes, forever=False):
     return pihole_status()
 
 
+ADMIN_ACTIONS = {
+    "reboot": {
+        "label": "Reboot the Pi",
+        "command": ["sudo", "-n", "systemctl", "reboot"],
+    },
+    "shutdown": {
+        "label": "Shut down the Pi",
+        "command": ["sudo", "-n", "systemctl", "poweroff"],
+    },
+    "restart-dashboard": {
+        "label": "Restart the dashboard",
+        "command": ["systemctl", "--user", "restart", "rpi-dashboard"],
+    },
+    "restart-pihole": {
+        "label": "Restart Pi-hole",
+        "command": ["docker", "restart", "pihole"],
+    },
+}
+ADMIN_DELAY_SECONDS = 2
+
+
+def run_admin_action(name):
+    """Run an admin command after a short delay, so the HTTP reply reaches the browser first."""
+    action = ADMIN_ACTIONS[name]
+    script = f"sleep {ADMIN_DELAY_SECONDS}; exec \"$@\""
+    command = action["command"]
+    if command[0] == "docker":
+        # The user manager can lack the docker group, so run the command through sg.
+        command = ["sg", "docker", "-c", shlex.join(command)]
+    subprocess.Popen(
+        ["sh", "-c", script, "sh", *command],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return {"ok": True, "action": name, "label": action["label"], "delay_s": ADMIN_DELAY_SECONDS}
+
+
 class Handler(SimpleHTTPRequestHandler):
     dashboard = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / "web"), **kwargs)
 
+    def _same_origin(self):
+        """Reject cross-site POSTs: the browser sets Origin, and it must match Host."""
+        origin = self.headers.get("Origin")
+        if not origin:
+            return False
+        return urlparse(origin).netloc == self.headers.get("Host")
+
     def do_GET(self):
+        if urlparse(self.path).path == "/admin":
+            self.path = "/admin.html"
         if self.path == "/api/apps":
             self.dashboard.refresh_status()
             self._json(200, {"apps": self.dashboard.list_apps()})
@@ -433,6 +481,18 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json(400, {"error": str(exc)})
                 return
             self._json(200, {"apps": self.dashboard.list_apps(), "reloaded": reloaded})
+            return
+
+        admin = re.fullmatch(r"/api/admin/([a-z-]+)", urlparse(self.path).path)
+        if admin:
+            name = admin.group(1)
+            if name not in ADMIN_ACTIONS:
+                self._json(404, {"error": "Unknown admin action"})
+            elif not self._same_origin() or self.headers.get("X-Admin-Confirm") != name:
+                self._json(403, {"error": "Request was not confirmed"})
+            else:
+                print(f"Admin action: {name}")
+                self._json(200, run_admin_action(name))
             return
 
         pause = re.fullmatch(r"/api/pihole/(pause/(\d+|forever)|resume)", urlparse(self.path).path)

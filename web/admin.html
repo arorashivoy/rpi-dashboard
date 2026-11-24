@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f1f2eb">
+    <title>Pi Admin</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/style.css?v=9">
+    <script src="/admin.js?v=1" defer></script>
+</head>
+
+<body>
+    <main class="shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Pi Control Room home">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>PI / ADMIN</span>
+            </a>
+            <div class="topbar-right">
+                <a class="nav-link" href="/">SERVICES</a>
+            </div>
+        </header>
+
+        <section class="overview" aria-labelledby="page-title">
+            <div>
+                <p class="eyebrow">POWER <span>·</span> RESTART</p>
+                <h1 id="page-title">Admin <em>controls.</em></h1>
+            </div>
+        </section>
+
+        <section class="service-section" aria-labelledby="stats-title">
+            <div class="section-heading">
+                <h2 id="stats-title">SYSTEM</h2>
+                <span id="stats-note">Loading…</span>
+            </div>
+            <div id="stats-grid" class="admin-stats"></div>
+        </section>
+
+        <section class="service-section" aria-labelledby="actions-title">
+            <div class="section-heading">
+                <h2 id="actions-title">ACTIONS</h2>
+            </div>
+            <div class="service-list">
+                <article class="service-row admin-row">
+                    <div class="service-title"><h3>Restart Pi-hole</h3><p>Restarts the pihole container. DNS stops for a few seconds.</p></div>
+                    <div class="service-actions"><button class="action-button" type="button" data-admin="restart-pihole">RESTART</button></div>
+                </article>
+                <article class="service-row admin-row">
+                    <div class="service-title"><h3>Restart dashboard</h3><p>Restarts this dashboard. The page reloads when it is back.</p></div>
+                    <div class="service-actions"><button class="action-button" type="button" data-admin="restart-dashboard">RESTART</button></div>
+                </article>
+                <article class="service-row admin-row">
+                    <div class="service-title"><h3>Reboot the Pi</h3><p>Stops all services and restarts the Pi. It is offline for about one minute.</p></div>
+                    <div class="service-actions"><button class="action-button stop" type="button" data-admin="reboot">REBOOT</button></div>
+                </article>
+                <article class="service-row admin-row">
+                    <div class="service-title"><h3>Shut down the Pi</h3><p>Powers the Pi off. You must unplug and replug it to start it again.</p></div>
+                    <div class="service-actions"><button class="action-button stop" type="button" data-admin="shutdown">SHUT DOWN</button></div>
+                </article>
+            </div>
+        </section>
+
+        <div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" hidden>
+            <div class="modal">
+                <h3 id="admin-modal-title">CONFIRM</h3>
+                <p id="admin-modal-text"></p>
+                <div class="modal-options">
+                    <button class="action-button stop" type="button" id="admin-confirm">CONFIRM</button>
+                </div>
+                <button class="modal-close" type="button" data-close>CANCEL</button>
+            </div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+</body>
+
+</html>

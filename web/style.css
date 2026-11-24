@@ -690,3 +690,11 @@ html { overscroll-behavior-y: contain; }
     border: 1px solid var(--lime);
     border-radius: 999px;
 }
+
+/* Admin page */
+.nav-link { color: var(--ink); font: 500 11px var(--mono); letter-spacing: .08em; text-decoration: none; padding: 6px 10px; border: 1px solid var(--line); }
+.nav-link:hover { border-color: var(--green); color: var(--green); }
+.topbar-right { gap: 12px; }
+.admin-stats { display: flex; flex-wrap: wrap; gap: 28px; padding: 18px 0; }
+.admin-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.admin-row .service-title p { max-width: 52ch; }
