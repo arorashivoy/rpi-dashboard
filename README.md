@@ -16,6 +16,7 @@ Each app needs a unique `id`, a `kind`, and any fields required for that kind:
 - `command`: `start` is an argument array, not a shell command string. Set `working_dir` and `port` for web apps. An empty `start` array disables the app.
 - `systemd`: set `unit` or `units`. Use `scope: "user"` for a user service.
 - `docker`: set `container` to an existing container name.
+  Optional `start_command` and `stop_command` (argument arrays) run instead of `docker start` and `docker stop` of that container. Use them to start or stop several containers or to run a setup step first. The status still comes from `container`.
 
 Set `autostart` to `true` only for apps that should start with the dashboard. The dashboard itself belongs in `apps.json` as a status-only entry (`managed: false`) so it cannot stop itself.
 

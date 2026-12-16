@@ -135,7 +135,10 @@ class Dashboard:
                 self._run_checked(self._systemctl_command(app, "start"))
                 self._refresh_service_status(app)
             elif kind == "docker":
-                self._run_docker_checked(["docker", "start", app["container"]])
+                if app.get("start_command"):
+                    self._run_checked(app["start_command"])
+                else:
+                    self._run_docker_checked(["docker", "start", app["container"]])
                 self._refresh_service_status(app)
             elif kind == "command":
                 with self.lock:
@@ -181,7 +184,10 @@ class Dashboard:
                 self._run_checked(self._systemctl_command(app, "stop"))
                 self._refresh_service_status(app)
             elif kind == "docker":
-                self._run_docker_checked(["docker", "stop", app["container"]])
+                if app.get("stop_command"):
+                    self._run_checked(app["stop_command"])
+                else:
+                    self._run_docker_checked(["docker", "stop", app["container"]])
                 self._refresh_service_status(app)
             else:
                 with self.lock:
@@ -313,6 +319,11 @@ def load_config(path=None):
                 raise ValueError(f"Application {app_id!r} systemd scope must be 'system' or 'user'")
         elif kind == "docker" and not app.get("container"):
             raise ValueError(f"Application {app_id!r} needs a Docker container")
+        if kind == "docker":
+            for key in ("start_command", "stop_command"):
+                value = app.get(key)
+                if value is not None and (not isinstance(value, list) or not value or any(not isinstance(part, str) or not part for part in value)):
+                    raise ValueError(f"Application {app_id!r} {key} must be a non-empty list of strings")
         elif kind not in {"command", "systemd", "docker"}:
             raise ValueError(f"Application {app_id!r} has unsupported kind: {kind}")
     return config
