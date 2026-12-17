@@ -101,6 +101,17 @@ async function loadStats() {
     }
 }
 
+// When the Cloudflare Access login expires, API calls get a redirect to the login site.
+// A page reload then shows the Access login page.
+async function loginExpired() {
+    try {
+        const response = await fetch("/api/health", { cache: "no-store", redirect: "manual" });
+        return response.type === "opaqueredirect";
+    } catch {
+        return false;
+    }
+}
+
 async function refresh(reloadConfig = false) {
     if (refreshInFlight) return;
     refreshInFlight = true;
@@ -124,6 +135,7 @@ async function refresh(reloadConfig = false) {
         }
         if (reloadConfig) showToast("apps.json reloaded.");
     } catch (error) {
+        if (await loginExpired()) return location.reload();
         document.querySelector("#updated-at").textContent = "CONNECTION LOST";
         showToast(error.message);
     } finally {

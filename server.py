@@ -462,6 +462,14 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / "web"), **kwargs)
 
+    def end_headers(self):
+        # Static files: make the browser check with the server on each load. Without this, the
+        # browser shows a cached index.html after the Cloudflare Access login expires, and the
+        # CSS and JS then fail on the cross-site login redirect (a bare HTML page).
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def _same_origin(self):
         """Reject cross-site POSTs: the browser sets Origin, and it must match Host."""
         origin = self.headers.get("Origin")
