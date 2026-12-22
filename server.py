@@ -111,7 +111,7 @@ class Dashboard:
         if kind == "systemd":
             running = all(
                 self._check_command(self._systemctl_command(app, "is-active", "--quiet", unit=unit))
-                for unit in self._systemd_units(app)
+                for unit in (app.get("status_units") or self._systemd_units(app))
             )
         elif kind == "docker":
             result = self._docker_command(
@@ -132,7 +132,7 @@ class Dashboard:
             raise ValueError("Configure a start command before launching this application")
         try:
             if kind == "systemd":
-                self._run_checked(self._systemctl_command(app, "start"))
+                self._run_checked(self._systemctl_command(app, "start", units=app.get("start_units")))
                 self._refresh_service_status(app)
             elif kind == "docker":
                 if app.get("start_command"):
@@ -274,11 +274,13 @@ class Dashboard:
             return False
 
     @staticmethod
-    def _systemctl_command(app, *arguments, unit=None):
+    def _systemctl_command(app, *arguments, unit=None, units=None):
         command = ["systemctl"]
         if app.get("scope", "system") == "user":
             command.append("--user")
-        units = [unit] if unit else Dashboard._systemd_units(app)
+        elif app.get("sudo"):                 # system units: "sudo": true runs systemctl with sudo -n
+            command = ["sudo", "-n", "systemctl"]
+        units = [unit] if unit else (units or Dashboard._systemd_units(app))
         return [*command, *arguments, *units]
 
     @staticmethod
